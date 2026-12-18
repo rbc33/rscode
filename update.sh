@@ -108,7 +108,11 @@ fi
 port/tools/build/fetch-builtin-extensions
 bun port/tools/build/build-exthost
 (cd native && cargo gc build --release -p app --locked)
-REF="$ROOT/upstream" port/tools/macos/package-app
+# package-app termina con `spctl -a`, que siempre rechaza (exit 3) una app con firma local sin Developer ID.
+# Eso es lo esperado aquí: la firma ya se ha verificado antes con codesign, así que el 3 se acepta.
+rc=0
+REF="$ROOT/upstream" port/tools/macos/package-app || rc=$?
+[[ $rc == 0 || $rc == 3 ]] || fail "package-app falló (exit $rc)"
 
 # --- 4. Instalar --------------------------------------------------------------------------
 install_app
